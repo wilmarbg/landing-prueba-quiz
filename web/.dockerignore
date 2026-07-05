@@ -1,0 +1,20 @@
+# Contexto de build = web/. Excluir todo lo que no va en la imagen.
+
+# Dependencias y artefactos (se instalan/generan dentro del build)
+node_modules
+.next
+out
+build
+
+# Secretos: los env vars entran por el compose en runtime, NUNCA en la imagen
+# (security.md #22). Nada de .env.local ni ningún .env real.
+.env
+.env.*
+
+# Git, docs y temporales
+.git
+*.md
+*.log
+npm-debug.log*
+*.tsbuildinfo
+.DS_Store

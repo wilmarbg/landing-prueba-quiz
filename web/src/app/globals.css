@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-papel text-tinta font-sans antialiased;
+  }
+
+  /* Focus visible plano de 2px en todo interactivo (docs/design.md, piso de calidad). */
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-plano;
+  }
+}
+
+@layer components {
+  /* Retícula tipo papel milimetrado: identidad "plano de ingeniero" sin peso.
+     Líneas finas de 1px cada 24px, en color retícula al 40%. */
+  .grid-plano {
+    background-image:
+      linear-gradient(to right, theme(colors.reticula / 40%) 1px, transparent 1px),
+      linear-gradient(to bottom, theme(colors.reticula / 40%) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  /* Riel del medidor de afinidad: marcas de regla técnica (1px cada 12.5%). */
+  .gauge-track {
+    background-image:
+      repeating-linear-gradient(to right, theme(colors.reticula) 0 1px, transparent 1px 12.5%);
+  }
+}
+
+@layer utilities {
+  /* Transición entre preguntas: slide + fade 180ms (docs/design.md, motion).
+     Bajo prefers-reduced-motion la regla global la neutraliza (salto directo). */
+  .q-enter {
+    animation: q-enter 180ms ease-out both;
+  }
+
+  @keyframes q-enter {
+    from {
+      opacity: 0;
+      transform: translateX(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  /* Relleno del medidor: escala en X una sola vez al montar (el HTML llega del
+     servidor, el paint dispara la animación). Bajo prefers-reduced-motion la
+     regla global de abajo la neutraliza y queda en el estado final (relleno). */
+  .gauge-fill {
+    transform-origin: left;
+    animation: gauge-fill 700ms ease-out both;
+  }
+
+  @keyframes gauge-fill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+}
+
+/* Sin animaciones si el usuario las reduce (docs/design.md, motion). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

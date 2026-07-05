@@ -1,0 +1,23 @@
+# Orquesta el único contenedor de la app (monolito Next.js). Se ejecuta desde la
+# raíz del repo en el VPS. Los secretos entran por el archivo .env (junto a este
+# compose), nunca por la imagen.
+services:
+  web:
+    build:
+      context: ./web
+      args:
+        # Solo para que la validación de env del build no falle; el valor real de
+        # runtime lo aporta env_file. No se inyecta en el bundle cliente.
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+    image: vocacional-web
+    container_name: vocacional-web
+    restart: unless-stopped
+    env_file: .env
+    # Solo escucha en localhost del host: el Nginx del host hace el proxy TLS.
+    # Nunca se expone el puerto directo a internet.
+    ports:
+      - "127.0.0.1:8083:3000"
+    # Permite alcanzar el Postgres NATIVO del host como host.docker.internal en
+    # Linux (en el .env: DATABASE_HOST=host.docker.internal).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -1,0 +1,28 @@
+# Dependencias
+node_modules/
+web/node_modules/
+
+# Build de Next.js
+web/.next/
+web/out/
+web/build/
+web/next-env.d.ts
+
+# Entorno — NUNCA commitear secretos. Solo las plantillas de ejemplo van al repo.
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Logs y temporales
+*.log
+npm-debug.log*
+*.tsbuildinfo
+
+# Tooling de asistentes de IA redundante (el .codex trae rutas absolutas locales)
+.agents/
+.codex/
+
+# Sistema / editor
+.DS_Store
+*.pem
