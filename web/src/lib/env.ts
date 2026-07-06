@@ -12,6 +12,9 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().min(1),
   ANTHROPIC_MODEL: z.string().min(1),
   IP_HASH_SALT: z.string().min(1),
+  // Token de acceso al panel interno /metricas (herramienta de solo lectura).
+  // Mínimo 32 chars para que no sea adivinable por fuerza bruta.
+  METRICS_TOKEN: z.string().min(32),
   NEXT_PUBLIC_SITE_URL: z.string().url(),
 });
 

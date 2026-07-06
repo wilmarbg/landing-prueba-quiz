@@ -27,6 +27,7 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     ANTHROPIC_API_KEY=build \
     ANTHROPIC_MODEL=claude-haiku-4-5 \
     IP_HASH_SALT=build \
+    METRICS_TOKEN=build-placeholder-not-a-real-secret-0000000000 \
     NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 

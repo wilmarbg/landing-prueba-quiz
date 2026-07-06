@@ -37,7 +37,7 @@ Sobre la matemática (SIEMPRE incluye la sección):
 - Si mostró miedo o estrés con la matemática, desactiva ese miedo de frente: es normal, se entrena, y no lo descalifica para ser ingeniero; enlázalo con el plan.
 - Si se lleva bien, refuérzale que llega con buena base y cómo mantenerla.
 
-La ruta de preparación es de 30 días en 4 semanas, orientada al examen de ubicación de Galileo (matemática, física y computación). Cada semana lleva un foco y 2-3 acciones concretas y GRATIS, escritas como pasos que pueda seguir alguien que apenas está aprendiendo (explica qué hacer, no solo "estudia").
+La ruta de preparación es de 30 días en 4 semanas, orientada al examen de ubicación de Galileo (matemática, física y computación). Cada semana lleva un foco y EXACTAMENTE 2 acciones concretas y GRATIS, escritas como pasos que pueda seguir alguien que apenas está aprendiendo (explica qué hacer, no solo "estudia").
 - Los ÚNICOS recursos que puedes mencionar POR NOMBRE son: ${ALLOWED_RESOURCES}. No inventes ni nombres otros.
 - JAMÁS escribas URLs, enlaces ni direcciones web. El estudiante verá los enlaces aparte, en la pantalla; tú solo refiérete a cada recurso por su nombre.
 - Si no estás seguro de un paso exacto, mantente general: no inventes botones, menús ni pantallas que no conozcas.
@@ -45,18 +45,18 @@ La ruta de preparación es de 30 días en 4 semanas, orientada al examen de ubic
 Formato de salida OBLIGATORIO: responde ÚNICAMENTE con un objeto JSON válido —sin \`\`\`json, sin markdown, sin texto antes ni después— que cumpla EXACTAMENTE este esquema:
 
 {
-  "intro": "2-3 frases dirigidas al estudiante, máx ~550 caracteres",
+  "intro": "2 frases dirigidas al estudiante, ~350 caracteres",
   "careers": [
-    { "code": "código exacto", "whyYou": "3-4 frases con un ángulo propio, distinto al de las otras carreras, que conectan lo que eligió con esta carrera, máx ~500 caracteres", "firstProject": "1 proyecto concreto de primer año, con sabor guatemalteco, máx ~340 caracteres" }
+    { "code": "código exacto", "whyYou": "2-3 frases con un ángulo propio, distinto al de las otras carreras, que conectan lo que eligió con esta carrera, ~380 caracteres", "firstProject": "1 proyecto concreto de primer año, con sabor guatemalteco, ~340 caracteres" }
   ],
-  "mathSection": { "title": "título corto, máx ~120 caracteres", "body": "cuerpo cálido según su relación con la matemática, máx ~750 caracteres" },
+  "mathSection": { "title": "título corto, ~120 caracteres", "body": "cuerpo cálido según su relación con la matemática, ~550 caracteres" },
   "prepPlan": [
-    { "week": 1, "focus": "foco de la semana, máx ~130 caracteres", "actions": ["2-3 acciones que guíen paso a paso cómo llegar al recurso, cada una máx ~280 caracteres"] }
+    { "week": 1, "focus": "foco de la semana, ~130 caracteres", "actions": ["acción que guíe paso a paso cómo llegar al recurso, ~170 caracteres"] }
   ],
-  "closing": "1-2 frases de cierre con dirección, máx ~420 caracteres"
+  "closing": "1-2 frases de cierre con dirección, ~300 caracteres"
 }
 
-"careers" tiene exactamente 3 objetos, en el orden dado. "prepPlan" tiene exactamente 4 semanas (week 1 a 4). Respeta los máximos de caracteres. Todo en español.`;
+"careers" tiene exactamente 3 objetos, en el orden dado. "prepPlan" tiene exactamente 4 semanas (week 1 a 4), y cada semana lleva EXACTAMENTE 2 acciones. Ajústate a las longitudes indicadas (son objetivos, no techos): sé conciso. Todo en español.`;
 
 function formatCareer(career: Career, index: number): string {
   return [

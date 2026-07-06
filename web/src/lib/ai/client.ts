@@ -4,8 +4,12 @@ import { logger } from "@/lib/logger";
 // Cliente Anthropic por REST directo (sin SDK): menos dependencias, control total.
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const TIMEOUT_MS = 12_000;
-const MAX_TOKENS = 2000;
+// Timeout holgado: la generación real ronda 12-15s (perfil ~1100-1300 tokens).
+// 35s da margen y queda por debajo del proxy_read_timeout 60s de Nginx (deploy.md).
+const TIMEOUT_MS = 35_000;
+// El perfil JSON completo no cabía en 2000 (stop_reason max_tokens truncaba y
+// rompía el parseo). 4096 lo cubre con la longitud de salida ya recortada en prompts.ts.
+const MAX_TOKENS = 4096;
 const TEMPERATURE = 0.7;
 
 export type AiFailureReason = "timeout" | "network_error" | "http_error" | "empty_response";

@@ -144,8 +144,8 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
 
-        # La generación del perfil con IA puede tardar (timeout interno 12s);
-        # damos margen sin exagerar.
+        # La generación del perfil con IA puede tardar (timeout interno 35s);
+        # el read_timeout debe quedar por encima de ese margen.
         proxy_connect_timeout 15s;
         proxy_send_timeout 60s;
         proxy_read_timeout 60s;

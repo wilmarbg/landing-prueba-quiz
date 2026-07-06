@@ -145,7 +145,7 @@ mutación (p. ej. nunca `question_answered` ni `quiz_completed` desde el navegad
 1. Landing → `POST /api/session` crea sesión (UUID en cookie httpOnly).
 2. Cada respuesta → `POST /api/answers` (upsert) + evento.
 3. Al terminar → `POST /api/result`: el servicio corre `scoring/engine`,
-   llama a `ai/profile-generator` (timeout 12s → fallback), persiste en
+   llama a `ai/profile-generator` (timeout 35s → fallback), persiste en
    `results` y devuelve el perfil.
 4. Pantalla de resultados es una ruta pública `/resultado/[id]` (compartible).
 5. Formulario de lead → `POST /api/lead` (upsert por contacto).

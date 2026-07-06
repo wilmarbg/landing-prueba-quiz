@@ -52,8 +52,10 @@ menores de edad. La seguridad es requisito, no opcional.
     (estructura y longitudes). Si no valida → fallback de plantillas.
 15. La salida de la IA se renderiza SIEMPRE como texto plano en React
     (escape automático). PROHIBIDO `dangerouslySetInnerHTML`.
-16. Timeout de 12s y máximo 1 reintento a la API de IA. Registrar costo:
-    modelo usado en `results.ai_model`.
+16. Timeout de 35s y máximo 1 reintento a la API de IA (la generación real
+    ronda 12-15s; el margen evita cortar respuestas válidas y queda por debajo
+    del proxy_read_timeout 60s de Nginx). Registrar costo: modelo usado en
+    `results.ai_model`.
 
 ## Headers y superficie web
 

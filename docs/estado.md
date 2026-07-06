@@ -17,6 +17,56 @@
 - [x] Pantalla de resultados `/resultado/[id]` (Server Component, lee `getResultDetail` directo; medidores CSS; compartir; not-found)
 - [x] Captura de leads (UI del formulario `LeadForm`; consume el POST /api/lead ya existente)
 - [x] Empaquetado para deploy: `web/Dockerfile` (standalone, no-root), `web/.dockerignore`, `docker-compose.yml`, `.env.production.example` + guía `docs/deploy.md`. Falta ejecutarlo en el VPS.
+- [x] Fix crítico: la IA generaba al 100% en fallback (ver sesión más abajo).
+- [x] Panel interno `/metricas` (solo lectura, acceso por token; solo SELECT a las vistas existentes).
+
+## Última sesión (2026-07-05) — Panel interno /metricas
+
+- **Qué es:** herramienta INTERNA de solo lectura para demostrar el funnel en vivo. Ninguna
+  página pública la enlaza; `robots: noindex,nofollow`; no emite eventos (no contamina métricas).
+- **Acceso por token:** nueva env `METRICS_TOKEN` (≥32 chars) en `env.ts` + `.env.example` y
+  `.env.production.example` (con comando `node -e ...`) + placeholder en el stage `builder` del
+  Dockerfile (solo build, nunca ENV del runner). La página compara `searchParams.token` con
+  `crypto.timingSafeEqual` (longitudes distintas → inválido directo); ausente/inválido → `notFound()`.
+  El token NUNCA se loguea. **Pendiente runtime:** agregar `METRICS_TOKEN` al `.env.local` (dev) y
+  al `.env` del VPS (prod) o la ruta dará 404.
+- **Datos:** `lib/db/metrics.ts` (solo SELECT a `v_funnel`, `v_daily_metrics`,
+  `v_career_distribution`, `v_drop_off` + count de leads y de eventos IA). node-pg da BIGINT/NUMERIC
+  como string → cada función convierte a number explícito (`pct_*` puede ser null). Filas crudas
+  tipadas con sufijo `Row`; tipos limpios para la UI. La página habla con `metrics-service.ts`
+  (agrega en `Promise.all`), NO importa `lib/db` directo (respeta la regla de capas).
+- **UI:** `components/metrics/` (server puro, cero JS cliente): funnel como pieza central (barras
+  estilo `AffinityGauges`), grid 2×2 (14 días, carreras #1, abandono, confiabilidad IA), estados
+  vacíos "Sin datos todavía" (sin NaN%). `force-dynamic` (datos frescos por request). Typecheck + lint ✓.
+- **Legibilidad para negocio (misma sesión):** cada tarjeta lleva una descripción humana bajo el
+  título (`MetricCard.description`); funnel con tooltip por paso (`title` nativo, no intrusivo). La
+  tarjeta "Dónde abandonan" → "Dónde se quedan": `event-labels.ts` traduce cada `event_type` a una
+  frase (`EVENT_LABELS: Record<EventType,string>`, exhaustivo), `humanizeStep` mapea el `step`
+  (q1..q6→"Pregunta N" vía eyebrow, r1/r2→"Reto N", career code→shortName, resto→"—", nunca id crudo).
+  `buildDropOffGroups` fusiona por (etiqueta+paso) sumando personas y parte en dos bloques ("se fueron
+  antes de terminar" / "terminaron sin dejar datos") por índice vs `quiz_completed`. Solo presentación
+  + `metrics.ts`; NO se tocó SQL ni `events`. Lógica verificada con `npx tsx` (trío de resultado→1 fila,
+  clasificación y humanización correctas).
+
+## Sesión previa (2026-07-05) — Fix: la IA nunca generaba (100% fallback)
+
+- **Bug:** las 10 filas de `results` tenían `ai_generated=false`. Lo enmascaraba el fallback
+  (perfil digno). Se detectó por la métrica de confiabilidad (`ai_fallback_used` al 100%).
+- **Causa (evidencia):** llamada real 200 OK (key/modelo OK); la generación completa tardaba
+  **21.7s** vs `TIMEOUT_MS=12s` (`outcome: timeout`), y `MAX_TOKENS=2000` truncaba el JSON
+  (`stop_reason: max_tokens`). Dos causas sumadas → fallback determinista.
+- **Fix en `lib/ai/client.ts`:** `MAX_TOKENS` 2000→4096, `TIMEOUT_MS` 12s→35s (bajo el
+  `proxy_read_timeout 60s` de Nginx). Reproducido con `node --env-file` (sin exponer la key).
+- **Latencia atacada en la raíz:** recorté las guías de longitud del system prompt
+  (`prompts.ts`) — intro ~350c, whyYou ~380c, mathSection.body ~550c, EXACTAMENTE 2 acciones
+  por semana ~170c, closing ~300c. Los máximos de zod NO cambian (son techos de seguridad).
+  Objetivo ~1100-1300 tokens → espera ~12-15s.
+- **UX de espera:** `TransitionScreen` ahora rota 3 mensajes cada 4s ("Trazando tu perfil…",
+  "Conectando tus respuestas…", "Armando tu ruta de 30 días…"), manteniendo la línea animada;
+  con `prefers-reduced-motion` queda en texto fijo (sin rotación).
+- Docs sincronizadas (12s→35s): `architecture.md`, `security.md`, `deploy.md`. Episodio
+  completo documentado en `ai-usage-log.md`. Typecheck + lint ✓; la prueba viva con
+  `ai_generated=true` la confirma el usuario con su clave.
 
 ## Sesión previa (2026-07-04) — Pantalla de resultados (Fase 6)
 
@@ -83,6 +133,8 @@
   `docker compose up -d --build`, registro A `vocacional` en Cloudflare, bloque Nginx (cert wildcard),
   verificar con `curl` a `/api/session` y luego el flujo completo por el dominio. Confirmar filas en
   `leads`/`events`. Mejora opcional post-deploy: endurecer CSP con nonces vía `proxy.ts`.
+- Antes de probar `/metricas`: generar `METRICS_TOKEN` (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
+  y agregarlo al `.env.local` (dev) y al `.env` del VPS (prod). Acceso: `/metricas?token=<valor>`.
 
 ## Decisiones tomadas (no re-discutir sin razón nueva)
 
@@ -102,9 +154,11 @@
 - **IA sin SDK**: se llama a la API de Anthropic por REST con `fetch` (no se instaló `@anthropic-ai/sdk`). Modelo desde `env.ANTHROPIC_MODEL`. La IA SOLO redacta el perfil; el match lo decide el scoring. Salida exigida en JSON y validada con zod; si algo falla → fallback de plantillas (el usuario nunca ve error).
 - **Backfill de perfil idempotente**: filas viejas con `profile_payload` null se rellenan en el GET vía `UPDATE ... WHERE profile_payload IS NULL` (primer escritor gana, nunca sobrescribe). Las filas nuevas nacen con perfil, así que no pasan por ahí. Coste acotado: 2 GET concurrentes sobre la misma fila legacy podrían gastar 2 llamadas a la IA (deuda consciente).
 - **Página de resultados = Server Component con lectura directa**: `resultado/[id]` llama a `getResultDetail` sin pasar por `GET /api/result/[id]` (evita self-fetch HTTP en servidor). Excepción SOLO de lectura en render; mutaciones y cliente siguen usando `app/api`. La API pública se conserva para enlaces externos. `loadResult` va memoizado con `cache()` para no duplicar el backfill entre `generateMetadata` y el render.
+- **Panel `/metricas` con acceso por token en query param**: solución simple para una herramienta interna de esta entrega (`?token=…` comparado con `timingSafeEqual`; 404 si inválido). Trade-off consciente: el token viaja en la URL (queda en historial/logs/referer). Mitigado con `noindex,nofollow`, sin loguearlo y sin enlaces públicos. Para producción real → header/basic-auth en Nginx. Detalle en `ai-usage-log.md`.
 
 ## Deuda técnica / pendientes conscientes
 
 - **Next 16 + React 19** confirmado (doc actualizada a 16). Breaking changes que aplicarán al escribir features: (a) `params`/`searchParams` async → `await props.params` en `resultado/[id]/page.tsx`; (b) `cookies()`/`headers()` async → `await` en los Route Handlers que tocan la cookie de sesión; (c) la CSP con nonces se hará en `proxy.ts`, no `middleware.ts`. NO afecta a `next/font` ni a `output:'standalone'` (build OK). `web/AGENTS.md` puede quedarse como recordatorio.
 - CSP con `'unsafe-inline'`/`'unsafe-eval'` (los exige el runtime de Next). Endurecer con nonces vía `proxy.ts` en la fase de features.
 - Prettier no está instalado; el hook post-edit hace no-op hasta que se agregue (no está en el stack aprobado).
+- **Generación de perfil síncrona (evolución futura).** Hoy `POST /api/result` espera ~12-15s a que la IA redacte antes de responder. Descartado para esta entrega: hacerlo asíncrono (responder de inmediato con el scoring y rellenar el perfil en segundo plano, con la UI haciendo polling o revalidando) mejoraría la percepción de velocidad, pero añade complejidad (estado "perfil pendiente", endpoint de polling, invalidación) que no justifica el alcance actual. El backfill perezoso ya existente es la base sobre la que se construiría.
